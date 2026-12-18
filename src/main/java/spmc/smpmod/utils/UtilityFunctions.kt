@@ -1,23 +1,18 @@
 package spmc.smpmod.utils
 
-import com.mojang.brigadier.suggestion.SuggestionProvider
 import net.minecraft.ChatFormatting
-import net.minecraft.commands.CommandSourceStack
-import net.minecraft.commands.SharedSuggestionProvider
-import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.server.permissions.PermissionLevel
-import net.minecraft.world.item.Item
 import net.minecraft.world.level.levelgen.Heightmap
 import spmc.smpmod.SMPMod.Companion.minecraftServer
 import java.util.regex.Pattern
 import kotlin.math.roundToInt
 
 fun isAdmin(player: ServerPlayer) = player.checkPermission(Identifier.fromNamespaceAndPath("smpmod", "admin"), PermissionLevel.GAMEMASTERS)
-fun streamToSuggestion(set: Set<Item>): SuggestionProvider<CommandSourceStack> = { _, builder -> SharedSuggestionProvider.suggestResource(set.distinct().map { BuiltInRegistries.ITEM.getKey(it) }, builder)}
+// fun streamToSuggestion(set: Set<Item>): SuggestionProvider<CommandSourceStack> = { _, builder -> GiveCommand.suggestResource(set.distinct().map { BuiltInRegistries.ITEM.getKey(it) }, builder)}
 fun rnd2DP(toBeRounded: Double) = (toBeRounded * 100.0).roundToInt() / 100.0
 fun getY(x: Int, z: Int, level: ServerLevel) = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z)
 fun anyInCreative(players: Collection<ServerPlayer>) = players.any { it.level().dimension().identifier().path == "creative" }

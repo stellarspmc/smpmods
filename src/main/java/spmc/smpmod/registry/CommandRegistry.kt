@@ -11,7 +11,6 @@ import net.minecraft.ChatFormatting
 import net.minecraft.commands.CommandBuildContext
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
-import net.minecraft.commands.SharedSuggestionProvider
 import net.minecraft.commands.arguments.EntityArgument
 import net.minecraft.commands.arguments.GameProfileArgument
 import net.minecraft.commands.arguments.item.ItemArgument
@@ -67,7 +66,7 @@ object CommandRegistry {
 
         dispatcher.register(Commands.literal("market")
             .executes(CommandRegistry::executeMarketAll)
-            .then(Commands.argument("item", ItemArgument.item(context)).suggests(streamToSuggestion(MarketState.state?.all?.keys ?: setOf()))
+            .then(Commands.argument("item", ItemArgument.item()).suggests(StreamedSuggestionProvider(MarketState.state?.all?.keys ?: setOf()))
                 .executes(CommandRegistry::executeMarketItem)))
 
         dispatcher.register(buildWithdrawNode("withdraw", context))
@@ -81,12 +80,12 @@ object CommandRegistry {
             .then(Commands.literal("kill")
                 .then(Commands.argument("id", StringArgumentType.greedyString())
                     .requires { isAdmin(it.player?: return@requires true) } // supposedly cmd blocks or console
-                    .suggests { _, builder -> SharedSuggestionProvider.suggest(NPCManager.allIds, builder) }
+                    .suggests(NPCSuggestionProvider())
                     .executes(CommandRegistry::executeNpcKill)))
             .then(Commands.literal("setup")
                 .then(Commands.argument<String>("id", StringArgumentType.greedyString())
                     .requires { isAdmin(it.player?: return@requires false) }
-                    .suggests { _, builder -> SharedSuggestionProvider.suggest(NPCManager.allIds, builder) }
+	                .suggests(NPCSuggestionProvider())
                     .executes(CommandRegistry::executeNpcSetup))))
 
 	    dispatcher.register(Commands.literal("bounty")
@@ -128,8 +127,8 @@ object CommandRegistry {
 	}
 
 	private fun buildWithdrawNode(name: String, context: CommandBuildContext): LiteralArgumentBuilder<CommandSourceStack> {
-		return Commands.literal(name).then(Commands.argument("item", ItemArgument.item(context))
-				.suggests(streamToSuggestion(MarketState.state?.all?.keys?.apply { add(Items.DIAMOND) } ?: setOf()))
+		return Commands.literal(name).then(Commands.argument("item", ItemArgument.item())
+				.suggests(StreamedSuggestionProvider(MarketState.state?.all?.keys?.apply { add(Items.DIAMOND) } ?: setOf()))
 				.executes { executeWithdraw(it, 1) }
 				.then(Commands.argument("count", IntegerArgumentType.integer(1))
 					.executes { executeWithdraw(it, IntegerArgumentType.getInteger(it, "count")) }))

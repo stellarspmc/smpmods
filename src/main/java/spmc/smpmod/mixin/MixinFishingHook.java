@@ -37,7 +37,7 @@ public abstract class MixinFishingHook {
 
     @ModifyExpressionValue(
             method = "catchingFish",
-            at = @At(value = "INVOKE", target = "net/minecraft/world/level/block/state/BlockState.is (Ljava/lang/Object;)Z")
+            at = @At(value = "INVOKE", target = "net/minecraft/world/level/material/FluidState.is (Ljava/lang/Object;)Z")
     )
     private boolean smpmod$allowLavaAndVoid(boolean originalIsWater) {
         FishingHook hook = (FishingHook) (Object) this;

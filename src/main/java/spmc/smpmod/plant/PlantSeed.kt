@@ -5,23 +5,20 @@ import net.fabricmc.fabric.api.networking.v1.context.PacketContext
 import net.minecraft.ChatFormatting
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
-import net.minecraft.server.level.ServerLevel
-import net.minecraft.server.level.ServerPlayer
+import net.minecraft.server.level.*
 import net.minecraft.util.RandomSource
-import net.minecraft.world.item.Item
-import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.*
 import net.minecraft.world.level.block.*
 import net.minecraft.world.level.block.entity.BlockEntity
-import net.minecraft.world.level.block.state.BlockState
-import net.minecraft.world.level.block.state.StateDefinition
+import net.minecraft.world.level.block.sounds.BlockSoundSets
+import net.minecraft.world.level.block.state.*
 import net.minecraft.world.level.block.state.properties.IntegerProperty
-import net.minecraft.world.level.material.MapColor
-import net.minecraft.world.level.material.PushReaction
+import net.minecraft.world.level.material.*
 import spmc.smpmod.utils.BasePolymerBlockItem
 import java.util.function.Supplier
 import kotlin.math.pow
 
-class SeedBlock(properties: Properties, private val cropItemSupplier: Supplier<CropItem>): CropBlock(properties.mapColor { if (it.getValue(AGE) >= 6) MapColor.COLOR_YELLOW else MapColor.PLANT }.noCollision().randomTicks().instabreak().sound(SoundType.CROP).pushReaction(PushReaction.POPPED)), PolymerBlock {
+class SeedBlock(properties: Properties, private val cropItemSupplier: Supplier<CropItem>): CropBlock(properties.mapColor { if (it.getValue(AGE) >= 6) MapColor.COLOR_YELLOW else MapColor.PLANT }.noCollision().randomTicks().instabreak().sound(BlockSoundSets.CROP).pushReaction(PushReaction.POPPED)), PolymerBlock {
 	private val boneMealAffection = intArrayOf(0, 1, 1, 3, 3, 5)
 
 	override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>) {

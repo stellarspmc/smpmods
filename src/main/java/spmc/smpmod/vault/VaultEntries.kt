@@ -97,7 +97,7 @@ class ConfiguredEvent @JvmOverloads constructor(val type: EventType, val modifie
 	}
 
 	companion object {
-		val CODEC: Codec<ConfiguredEvent> = RecordCodecBuilder.create { it.group(EventType.CODEC.fieldOf("type").forGetter(ConfiguredEvent::type), Codec.DOUBLE.fieldOf("modifier").forGetter(ConfiguredEvent::modifier), Codec.INT.optionalFieldOf("remaining_ticks", -1).forGetter<ConfiguredEvent?>(ConfiguredEvent::remainingTicks)).apply(it, ::ConfiguredEvent) }
+		val CODEC: Codec<ConfiguredEvent> = RecordCodecBuilder.create { it.group(EventType.CODEC.fieldOf("type").forGetter(ConfiguredEvent::type), Codec.DOUBLE.fieldOf("modifier").forGetter(ConfiguredEvent::modifier), Codec.INT.optionalFieldOf("remaining_ticks", -1).forGetter(ConfiguredEvent::remainingTicks)).apply(it, ::ConfiguredEvent) }
 	}
 }
 

@@ -42,8 +42,8 @@ class SculkCompressorBlock(properties: Properties): BaseMachineBlock<SculkCompre
 		init {
 			this.setTitle(Component.literal("Sculk Compressor").withColor(TextColor.fromRgb(0x00AAAA)))
 			for (i in 0 .. 26) this.setSlot(i, GuiElementBuilder(Items.STAINED_GLASS_PANE.black()).setName(Component.literal("")))
-			this.setSlot(INPUT_SLOT, Slot(blockEntity, 0, 0, 0))
-			this.setSlot(OUTPUT_SLOT, object: Slot(blockEntity, 1, 0, 0) { override fun mayPlace(stack: ItemStack) = false })
+			this.setSlot(INPUT_SLOT, Slot(blockEntity, 0, 0, 0, Slot.Section.CONTAINER))
+			this.setSlot(OUTPUT_SLOT, object: Slot(blockEntity, 1, 0, 0, Section.CONTAINER) { override fun mayPlace(stack: ItemStack) = false })
 			setLockPlayerInventory(false)
 		}
 

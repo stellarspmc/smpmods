@@ -65,7 +65,7 @@ object BedrockSkinFetcher {
         val map: Multimap<String, Property> = LinkedHashMultimap.create()
         for ((key, value) in currentProperties.entries()) if (key != "textures") map.put(key, value)
 
-        map.put("textures", Property("textures", skin.value, skin.signature))
+        map.put("textures", Property("textures", skin.value?: "", skin.signature?: ""))
         val newProperties = PropertyMap(map)
         (profile as AccessorGameProfile).setProperties(newProperties)
 
