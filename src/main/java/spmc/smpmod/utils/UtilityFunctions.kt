@@ -1,11 +1,13 @@
 package spmc.smpmod.utils
 
 import net.minecraft.ChatFormatting
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.server.permissions.PermissionLevel
+import net.minecraft.world.item.Item
 import net.minecraft.world.level.levelgen.Heightmap
 import spmc.smpmod.SMPMod.Companion.minecraftServer
 import java.util.regex.Pattern
@@ -18,6 +20,7 @@ fun getY(x: Int, z: Int, level: ServerLevel) = level.getHeight(Heightmap.Types.W
 fun anyInCreative(players: Collection<ServerPlayer>) = players.any { it.level().dimension().identifier().path == "creative" }
 fun anyInCreative(vararg players: ServerPlayer) = anyInCreative(players.asList())
 fun id(id: String) = Identifier.fromNamespaceAndPath("smpmod", id)
+fun convertToItemString(set: Set<Item>) = set.mapTo(linkedSetOf()) { BuiltInRegistries.ITEM.getKey(it).toString() }
 
 @Suppress("UNCHECKED_CAST") fun <T> sendError(players: Collection<ServerPlayer>, message: String, returnValue: T = -1 as T): T { players.forEach { it.sendSystemMessage(Component.literal("✖: $message").withStyle(ChatFormatting.RED)) }; return returnValue }
 @Suppress("UNCHECKED_CAST") fun <T> sendSuccess(players: Collection<ServerPlayer>, message: String, returnValue: T = 1 as T): T { players.forEach { it.sendSystemMessage(Component.literal("✔: $message").withStyle(ChatFormatting.GREEN)) }; return returnValue }

@@ -1,18 +1,13 @@
 package spmc.smpmod.registry
 
 import com.mojang.brigadier.CommandDispatcher
-import com.mojang.brigadier.arguments.BoolArgumentType
-import com.mojang.brigadier.arguments.DoubleArgumentType
-import com.mojang.brigadier.arguments.IntegerArgumentType
-import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import net.minecraft.ChatFormatting
-import net.minecraft.commands.CommandBuildContext
+import net.minecraft.commands.CommandPermissionLevels
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
-import net.minecraft.commands.arguments.EntityArgument
-import net.minecraft.commands.arguments.GameProfileArgument
+import net.minecraft.commands.arguments.*
 import net.minecraft.commands.arguments.item.ItemArgument
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
@@ -50,7 +45,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 object CommandRegistry {
-    fun register(dispatcher: CommandDispatcher<CommandSourceStack>, context: CommandBuildContext) {
+    fun register(dispatcher: CommandDispatcher<CommandSourceStack>) {
         dispatcher.register(buildBalanceNode("bal"))
         dispatcher.register(buildBalanceNode("balance"))
         dispatcher.register(buildTopNode("baltop"))
@@ -58,7 +53,7 @@ object CommandRegistry {
 
         dispatcher.register(Commands.literal("send")
             .then(Commands.argument("player", GameProfileArgument.gameProfile())
-                .then(Commands.argument("amount", DoubleArgumentType.doubleArg(0.1))
+                .then(Commands.argument("amount", DoubleArgument.doubleArg(.1))
                     .executes(CommandRegistry::executeSend))))
 
         dispatcher.register(buildDepositNode("deposit"))
@@ -66,26 +61,26 @@ object CommandRegistry {
 
         dispatcher.register(Commands.literal("market")
             .executes(CommandRegistry::executeMarketAll)
-            .then(Commands.argument("item", ItemArgument.item()).suggests(StreamedSuggestionProvider(MarketState.state?.all?.keys ?: setOf()))
+            .then(Commands.argument("item", ItemArgument.item()).suggests(CustomSuggestionProviders.getStreamedSuggestion(convertToItemString(MarketState.state?.all?.keys ?: setOf())))
                 .executes(CommandRegistry::executeMarketItem)))
 
-        dispatcher.register(buildWithdrawNode("withdraw", context))
-	    dispatcher.register(buildWithdrawNode("buy", context))
+        dispatcher.register(buildWithdrawNode("withdraw"))
+	    dispatcher.register(buildWithdrawNode("buy"))
 
         dispatcher.register(Commands.literal("mapart")
-            .then(Commands.argument("url", StringArgumentType.greedyString())
+            .then(Commands.argument("url", StringArgument.greedyString())
                 .executes(CommandRegistry::executeMapArt)))
 
         dispatcher.register(Commands.literal("npc")
             .then(Commands.literal("kill")
-                .then(Commands.argument("id", StringArgumentType.greedyString())
-                    .requires { isAdmin(it.player?: return@requires true) } // supposedly cmd blocks or console
-                    .suggests(NPCSuggestionProvider())
+                .then(Commands.argument("id", StringArgument.greedyString())
+                    .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)) // supposedly cmd blocks or console
+                    .suggests(CustomSuggestionProviders.NPC_SUGGESTION)
                     .executes(CommandRegistry::executeNpcKill)))
             .then(Commands.literal("setup")
-                .then(Commands.argument<String>("id", StringArgumentType.greedyString())
-                    .requires { isAdmin(it.player?: return@requires false) }
-	                .suggests(NPCSuggestionProvider())
+                .then(Commands.argument("id", StringArgument.greedyString())
+                    .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+	                .suggests(CustomSuggestionProviders.NPC_SUGGESTION)
                     .executes(CommandRegistry::executeNpcSetup))))
 
 	    dispatcher.register(Commands.literal("bounty")
@@ -93,8 +88,8 @@ object CommandRegistry {
 		    .then(Commands.argument("player", EntityArgument.player())
 			    .executes { executeBounty(it, EntityArgument.getPlayer(it, "player")) }
 		        .then(Commands.literal("add")
-			        .then(Commands.argument("anonymous", BoolArgumentType.bool())
-				        .then(Commands.argument("amount", DoubleArgumentType.doubleArg(.01))
+			        .then(Commands.argument("anonymous", BooleanArgument.bool())
+				        .then(Commands.argument("amount", DoubleArgument.doubleArg(.01))
 				            .executes(CommandRegistry::addBounty))))))
 
         dispatcher.register(Commands.literal("fishing").executes { FishTracker.openFishIndexMenu(it.source.player?: return@executes -1) }
@@ -109,7 +104,7 @@ object CommandRegistry {
 	    dispatcher.register(Commands.literal("rtp").executes(CommandRegistry::executeRTP))
 	}
 
-    private fun buildBalanceNode(name: String): LiteralArgumentBuilder<CommandSourceStack> {
+	private fun buildBalanceNode(name: String): LiteralArgumentBuilder<CommandSourceStack> {
         return Commands.literal(name).executes { executeBalance(it, NameAndId((it.source.player?: return@executes -1).gameProfile)) }
             .then(Commands.argument("player", GameProfileArgument.gameProfile())
             .executes { executeBalance(it, GameProfileArgument.getGameProfiles(it, "player").iterator().next()) })
@@ -117,8 +112,8 @@ object CommandRegistry {
 
 	private fun buildTopNode(name: String): LiteralArgumentBuilder<CommandSourceStack> {
 		return Commands.literal(name).executes { executeTop(it, 1) }
-			.then(Commands.argument<Int>("page", IntegerArgumentType.integer(1))
-				.executes { executeTop(it, IntegerArgumentType.getInteger(it, "page")) })
+			.then(Commands.argument("page", IntegerArgument.integer())
+				.executes { executeTop(it, IntegerArgument.getInteger(it, "page")) })
 	}
 
 	private fun buildDepositNode(name: String): LiteralArgumentBuilder<CommandSourceStack> {
@@ -126,12 +121,12 @@ object CommandRegistry {
 			.then(Commands.literal("all").executes(CommandRegistry::executeDepositAll))
 	}
 
-	private fun buildWithdrawNode(name: String, context: CommandBuildContext): LiteralArgumentBuilder<CommandSourceStack> {
+	private fun buildWithdrawNode(name: String): LiteralArgumentBuilder<CommandSourceStack> {
 		return Commands.literal(name).then(Commands.argument("item", ItemArgument.item())
-				.suggests(StreamedSuggestionProvider(MarketState.state?.all?.keys?.apply { add(Items.DIAMOND) } ?: setOf()))
+				.suggests(CustomSuggestionProviders.getStreamedSuggestion(convertToItemString(MarketState.state?.all?.keys?.apply { add(Items.DIAMOND) } ?: setOf())))
 				.executes { executeWithdraw(it, 1) }
-				.then(Commands.argument("count", IntegerArgumentType.integer(1))
-					.executes { executeWithdraw(it, IntegerArgumentType.getInteger(it, "count")) }))
+				.then(Commands.argument("count", IntegerArgument.integer(1))
+					.executes { executeWithdraw(it, IntegerArgument.getInteger(it, "count")) }))
 	}
 
     private fun executeBalance(ctx: CommandContext<CommandSourceStack>, target: NameAndId): Int {
@@ -162,8 +157,8 @@ object CommandRegistry {
 
 	private fun addBounty(ctx: CommandContext<CommandSourceStack>): Int {
 		val player = EntityArgument.getPlayer(ctx, "player")
-		val amount = DoubleArgumentType.getDouble(ctx, "amount")
-		val anon = BoolArgumentType.getBool(ctx, "anonymous")
+		val amount = DoubleArgument.getDouble(ctx, "amount")
+		val anon = BooleanArgument.getBool(ctx, "anonymous")
 		val source = ctx.source.player ?: return -1
 		if (source.uuid == player.uuid) return sendError(source, message = "You can't set a bounty on yourself!")
 		return BountySystem.addPlayerBounty(source, player, amount, anon)
@@ -172,7 +167,7 @@ object CommandRegistry {
     private fun executeSend(ctx: CommandContext<CommandSourceStack>): Int {
         val target = GameProfileArgument.getGameProfiles(ctx, "player").iterator().next()
         val sender = ctx.source.player?: return -1
-        val amount = rnd2DP(DoubleArgumentType.getDouble(ctx, "amount"))
+        val amount = rnd2DP(DoubleArgument.getDouble(ctx, "amount"))
         if (sender.getUUID() == target.id()) return sendError(sender, message = "You cannot send money to yourself.")
 
         val eco: EconomySystem = EconomySystem.get() ?: return -1
@@ -226,7 +221,7 @@ object CommandRegistry {
 
     private fun executeNpcKill(ctx: CommandContext<CommandSourceStack>): Int {
         val level = ctx.source.level
-        val id = StringArgumentType.getString(ctx, "id")
+        val id = StringArgument.getString(ctx, "id")
 
         if (NPCData.get()?.hasNpc(id) == true) {
 	        NPCData.get()?.getMannequin(level, id)?.discard()
@@ -241,7 +236,7 @@ object CommandRegistry {
     private fun executeNpcSetup(ctx: CommandContext<CommandSourceStack>): Int {
         val level = ctx.source.level
         val player = ctx.source.player?: return -1
-        val id = StringArgumentType.getString(ctx, "id")
+        val id = StringArgument.getString(ctx, "id")
 
         if (NPCData.get()?.hasNpc(id) == true) return sendError(player, message = "Mannequin already exists!")
         NPCManager.spawn(id, level, BlockPos.containing(ctx.source.position))?: return sendError(player, message = "Mannequin already exists / id doesn't exist!")
@@ -285,7 +280,7 @@ object CommandRegistry {
 
 	private fun executeMapArt(ctx: CommandContext<CommandSourceStack>): Int {
 		val player = ctx.source.player?: return -1
-		val url = StringArgumentType.getString(ctx, "url")
+		val url = StringArgument.getString(ctx, "url")
 
 		if (!url.startsWith("http://") && !url.startsWith("https://")) return sendError(player, message = "Invalid URL! Must start with http:// or https://")
 		CompletableFuture.runAsync {

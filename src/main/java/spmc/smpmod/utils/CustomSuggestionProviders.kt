@@ -1,23 +1,10 @@
 package spmc.smpmod.utils
 
-import com.mojang.brigadier.context.CommandContext
-import com.mojang.brigadier.suggestion.SuggestionProvider
-import com.mojang.brigadier.suggestion.Suggestions
-import com.mojang.brigadier.suggestion.SuggestionsBuilder
-import net.minecraft.commands.CommandSourceStack
+import net.minecraft.commands.suggestions.SuggestionContext
+import net.minecraft.commands.suggestions.SuggestionProviders
 import spmc.smpmod.core.NPCManager
-import java.util.concurrent.CompletableFuture
 
-class NPCSuggestionProvider: SuggestionProvider<CommandSourceStack> {
-	override fun getSuggestions(context: CommandContext<CommandSourceStack>, builder: SuggestionsBuilder): CompletableFuture<Suggestions> {
-		NPCManager.allIds.forEach { builder.suggest(it) }
-		return builder.buildFuture()
-	}
-}
-
-class StreamedSuggestionProvider<T>(val set: Set<T>): SuggestionProvider<CommandSourceStack> {
-	override fun getSuggestions(context: CommandContext<CommandSourceStack>, builder: SuggestionsBuilder): CompletableFuture<Suggestions> {
-		set.forEach { builder.suggest(it.toString()) }
-		return builder.buildFuture()
-	}
+object CustomSuggestionProviders {
+	var NPC_SUGGESTION = SuggestionProviders.serverOnly { _, _, builder -> SuggestionContext.suggest(NPCManager.allIds, builder) }
+	fun <T> getStreamedSuggestion(set: Set<T>) = SuggestionProviders.serverOnly { _, _, builder -> SuggestionContext.suggest(set.map { toString() }, builder) }
 }
